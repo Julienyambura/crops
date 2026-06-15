@@ -92,7 +92,8 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+    final t = context.watch<AppProvider>().translate;
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -156,7 +157,7 @@ class _SplashScreenState extends State<SplashScreen>
                       child: Column(
                         children: [
                           Text(
-                            'Crop Disease Detector',
+                            t('appTitle'),
                             style: theme.textTheme.headlineMedium?.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -172,7 +173,7 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Smart Crop Doctor – Detect & Protect',
+                            t('appSubtitle'),
                             style: theme.textTheme.titleMedium?.copyWith(
                               color: Colors.white.withOpacity(0.9),
                               fontWeight: FontWeight.w500,

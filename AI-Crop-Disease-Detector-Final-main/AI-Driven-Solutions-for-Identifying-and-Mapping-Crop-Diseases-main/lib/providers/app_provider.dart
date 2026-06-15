@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as auth;
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
 import '../models/disease_report_model.dart';
 import '../utils/translations.dart';
 
 class AppProvider extends ChangeNotifier {
+  static const _languageKey = 'selected_language';
+
   // Firebase Instances
   final auth.FirebaseAuth _auth = auth.FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -18,7 +21,17 @@ class AppProvider extends ChangeNotifier {
 
   // Constructor: Listen to Authentication State Changes
   AppProvider() {
+    _loadLanguage();
     _initFirebase();
+  }
+
+  Future<void> _loadLanguage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedLanguage = prefs.getString(_languageKey);
+    if (savedLanguage != null && Translations.getSupportedLanguages().contains(savedLanguage)) {
+      _selectedLanguage = savedLanguage;
+      notifyListeners();
+    }
   }
 
   // --- GETTERS ---
@@ -32,6 +45,28 @@ class AppProvider extends ChangeNotifier {
   String translate(String key) {
     return Translations.get(key, _selectedLanguage);
   }
+
+  String translateWithParams(String key, Map<String, String> params) {
+    return Translations.withParams(key, _selectedLanguage, params);
+  }
+
+  String translateSeverity(String severity) =>
+      Translations.translateSeverity(severity, _selectedLanguage);
+
+  String translateRole(UserRole role) =>
+      Translations.translateRole(role, _selectedLanguage);
+
+  String translateRoleName(String role) =>
+      Translations.translateRoleName(role, _selectedLanguage);
+
+  String translateCategory(String category) =>
+      Translations.translateCategory(category, _selectedLanguage);
+
+  String timeAgo(DateTime timestamp) =>
+      Translations.timeAgo(timestamp, _selectedLanguage);
+
+  String getTreatment(String diseaseName) =>
+      Translations.getTreatment(diseaseName, _selectedLanguage);
 
   // --- INITIALIZATION ---
   void _initFirebase() {
@@ -175,8 +210,11 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void changeLanguage(String language) {
+  Future<void> changeLanguage(String language) async {
+    if (!Translations.getSupportedLanguages().contains(language)) return;
     _selectedLanguage = language;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_languageKey, language);
     notifyListeners();
   }
 

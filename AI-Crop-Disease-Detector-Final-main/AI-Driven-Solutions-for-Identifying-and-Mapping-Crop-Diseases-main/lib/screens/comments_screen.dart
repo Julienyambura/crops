@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
 
 class CommentsScreen extends StatefulWidget {
-  final String postId; // We need to know WHICH post we are commenting on
+  final String postId;
 
   const CommentsScreen({super.key, required this.postId});
 
@@ -27,13 +27,13 @@ class _CommentsScreenState extends State<CommentsScreen> {
     if (content.isEmpty) return;
 
     setState(() => _isPosting = true);
+    final appProvider = context.read<AppProvider>();
+    final t = appProvider.translate;
 
     try {
-      // Get current user details from Provider
-      final user = context.read<AppProvider>().currentUser;
-      final userName = user?.name ?? 'Anonymous Farmer';
+      final user = appProvider.currentUser;
+      final userName = user?.name ?? t('anonymousFarmer');
 
-      // Generate Initials for Avatar
       String userAvatar = "F";
       if (userName.isNotEmpty) {
         userAvatar = userName.length >= 2
@@ -41,7 +41,6 @@ class _CommentsScreenState extends State<CommentsScreen> {
             : userName[0].toUpperCase();
       }
 
-      // 1. Add comment to the 'comments' sub-collection of this specific post
       await FirebaseFirestore.instance
           .collection('posts')
           .doc(widget.postId)
@@ -50,24 +49,20 @@ class _CommentsScreenState extends State<CommentsScreen> {
         'content': content,
         'userName': userName,
         'userAvatar': userAvatar,
-        'timestamp': FieldValue.serverTimestamp(), // Server time is best
-        'userId': user?.id, // Good for tracking who commented
+        'timestamp': FieldValue.serverTimestamp(),
+        'userId': user?.id,
       });
 
-      // 2. Optional: Increment a 'commentCount' on the main post so we can show "5 Comments" in the feed
-      await FirebaseFirestore.instance
-          .collection('posts')
-          .doc(widget.postId)
-          .update({
+      await FirebaseFirestore.instance.collection('posts').doc(widget.postId).update({
         'comments': FieldValue.increment(1),
       });
 
       _commentController.clear();
-      if (mounted) FocusScope.of(context).unfocus(); // Hide keyboard
+      if (mounted) FocusScope.of(context).unfocus();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error posting comment: $e')),
+          SnackBar(content: Text(appProvider.translateWithParams('errorPostingComment', {'error': '$e'}))),
         );
       }
     } finally {
@@ -77,24 +72,24 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final appProvider = context.watch<AppProvider>();
+    final t = appProvider.translate;
+
     return Scaffold(
-      appBar: AppBar(title: const Text("Comments")),
+      appBar: AppBar(title: Text(t('commentsTitle'))),
       body: Column(
         children: [
-          // --- COMMENT LIST ---
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              // Listen to the 'comments' sub-collection, ordered by time
               stream: FirebaseFirestore.instance
                   .collection('posts')
                   .doc(widget.postId)
                   .collection('comments')
-                  .orderBy('timestamp',
-                      descending: false) // Oldest at top (like WhatsApp)
+                  .orderBy('timestamp', descending: false)
                   .snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Center(child: Text("Something went wrong"));
+                  return Center(child: Text(t('somethingWentWrong')));
                 }
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -107,11 +102,9 @@ class _CommentsScreenState extends State<CommentsScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.chat_bubble_outline,
-                            size: 48, color: Colors.grey[300]),
+                        Icon(Icons.chat_bubble_outline, size: 48, color: Colors.grey[300]),
                         const SizedBox(height: 16),
-                        Text("No comments yet. Be the first!",
-                            style: TextStyle(color: Colors.grey[600])),
+                        Text(t('noCommentsYet'), style: TextStyle(color: Colors.grey[600])),
                       ],
                     ),
                   );
@@ -122,13 +115,10 @@ class _CommentsScreenState extends State<CommentsScreen> {
                   itemCount: comments.length,
                   itemBuilder: (context, index) {
                     final data = comments[index].data() as Map<String, dynamic>;
-
-                    // Handle timestamp conversion safely
-                    // (Firestore timestamps can be null for a split second when first created)
                     final timestamp = data['timestamp'] as Timestamp?;
                     final timeStr = timestamp != null
                         ? "${timestamp.toDate().hour}:${timestamp.toDate().minute.toString().padLeft(2, '0')}"
-                        : "Just now";
+                        : t('justNow');
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 16.0),
@@ -140,10 +130,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                             radius: 18,
                             child: Text(
                               data['userAvatar'] ?? '?',
-                              style: const TextStyle(
-                                  color: Colors.green,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold),
+                              style: const TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -154,25 +141,15 @@ class _CommentsScreenState extends State<CommentsScreen> {
                                 Row(
                                   children: [
                                     Text(
-                                      data['userName'] ?? 'Anonymous',
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14),
+                                      data['userName'] ?? t('anonymous'),
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                     ),
                                     const SizedBox(width: 8),
-                                    Text(
-                                      timeStr,
-                                      style: TextStyle(
-                                          color: Colors.grey[500],
-                                          fontSize: 10),
-                                    ),
+                                    Text(timeStr, style: TextStyle(color: Colors.grey[500], fontSize: 10)),
                                   ],
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
-                                  data['content'] ?? '',
-                                  style: const TextStyle(fontSize: 15),
-                                ),
+                                Text(data['content'] ?? '', style: const TextStyle(fontSize: 15)),
                               ],
                             ),
                           ),
@@ -184,17 +161,12 @@ class _CommentsScreenState extends State<CommentsScreen> {
               },
             ),
           ),
-
-          // --- INPUT FIELD ---
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: Colors.white,
               boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 5,
-                    offset: const Offset(0, -2))
+                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 5, offset: const Offset(0, -2)),
               ],
             ),
             child: SafeArea(
@@ -205,15 +177,14 @@ class _CommentsScreenState extends State<CommentsScreen> {
                       controller: _commentController,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
-                        hintText: "Write a comment...",
+                        hintText: t('writeComment'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
                           borderSide: BorderSide.none,
                         ),
                         filled: true,
                         fillColor: Colors.grey[100],
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 10),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                       ),
                     ),
                   ),
@@ -226,10 +197,9 @@ class _CommentsScreenState extends State<CommentsScreen> {
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2))
-                          : const Icon(Icons.send,
-                              color: Colors.white, size: 18),
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send, color: Colors.white, size: 18),
                     ),
                   ),
                 ],

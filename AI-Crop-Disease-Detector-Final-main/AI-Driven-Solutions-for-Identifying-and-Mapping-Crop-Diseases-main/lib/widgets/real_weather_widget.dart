@@ -80,22 +80,24 @@ class _RealWeatherWidgetState extends State<RealWeatherWidget> {
   }
 
   Widget _errorCard(ThemeData theme) {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.red.shade600,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        children: [
-          const Icon(Icons.error_outline, color: Colors.white, size: 40),
-          const SizedBox(height: 10),
-          Text(
-            'Weather unavailable',
-            style: theme.textTheme.titleMedium?.copyWith(color: Colors.white),
-          ),
-        ],
+    return Consumer<AppProvider>(
+      builder: (context, app, _) => Container(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.red.shade600,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          children: [
+            const Icon(Icons.error_outline, color: Colors.white, size: 40),
+            const SizedBox(height: 10),
+            Text(
+              app.translate('weatherUnavailable'),
+              style: theme.textTheme.titleMedium?.copyWith(color: Colors.white),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -103,107 +105,98 @@ class _RealWeatherWidgetState extends State<RealWeatherWidget> {
   Widget _weatherCard(ThemeData theme) {
     final w = _weatherData!;
 
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1B5E20), Color(0xFF2E7D32)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // HEADER
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Consumer<AppProvider>(
+      builder: (context, app, _) {
+        final t = app.translate;
+        return Container(
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1B5E20), Color(0xFF2E7D32)],
+            ),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Consumer<AppProvider>(
-                    builder: (_, app, __) => Text(
-                      app.translate('weatherToday'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t('weatherToday'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
+                      Text(
+                        w.locationName,
+                        style: TextStyle(color: Colors.white.withOpacity(0.8)),
+                      ),
+                    ],
                   ),
-                  Text(
-                    w.locationName,
-                    style: TextStyle(color: Colors.white.withOpacity(0.8)),
+                  Icon(
+                    _getWeatherIcon(w.condition),
+                    color: Colors.white,
+                    size: 32,
                   ),
                 ],
               ),
-              Icon(
-                _getWeatherIcon(w.condition),
-                color: Colors.white,
-                size: 32,
+              const SizedBox(height: 20),
+              Text(
+                "${w.temperature.round()}°C",
+                style: const TextStyle(
+                  fontSize: 40,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              Text(
+                w.condition,
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.9),
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  _infoBox(Icons.water_drop, t('humidity'), "${w.humidity}%"),
+                  _infoBox(Icons.grain, t('rainfall'), "${w.rainfall} mm"),
+                ],
+              ),
+              const SizedBox(height: 15),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _getFarmAdvice(w, t),
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: TextButton.icon(
+                  onPressed: _loadWeather,
+                  icon: const Icon(Icons.refresh, color: Colors.white),
+                  label: Text(
+                    t('refresh'),
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
               ),
             ],
           ),
-
-          const SizedBox(height: 20),
-
-          // TEMP + CONDITION
-          Text(
-            "${w.temperature.round()}°C",
-            style: const TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          Text(
-            w.condition,
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.9),
-              fontSize: 16,
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // STATS
-          Row(
-            children: [
-              _infoBox(Icons.water_drop, "Humidity", "${w.humidity}%"),
-              _infoBox(Icons.grain, "Rain", "${w.rainfall} mm"),
-            ],
-          ),
-
-          const SizedBox(height: 15),
-
-          // RECOMMENDATION
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              _getFarmAdvice(w),
-              style: const TextStyle(color: Colors.white),
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          Center(
-            child: TextButton.icon(
-              onPressed: _loadWeather,
-              icon: const Icon(Icons.refresh, color: Colors.white),
-              label: const Text(
-                "Refresh",
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -233,19 +226,19 @@ class _RealWeatherWidgetState extends State<RealWeatherWidget> {
     return Icons.cloud;
   }
 
-  String _getFarmAdvice(WeatherData w) {
+  String _getFarmAdvice(WeatherData w, String Function(String) t) {
     if (w.rainfall > 10) {
-      return "Heavy rain expected — check drainage.";
+      return t('farmAdviceHeavyRain');
     }
     if (w.humidity > 80) {
-      return "High humidity — watch for fungal disease.";
+      return t('farmAdviceHighHumidity');
     }
     if (w.temperature > 35) {
-      return "Hot weather — irrigate crops early morning.";
+      return t('farmAdviceHotWeather');
     }
     if (w.condition.toLowerCase().contains('sun')) {
-      return "Good farming conditions today.";
+      return t('farmAdviceGoodConditions');
     }
-    return "Normal farming conditions.";
+    return t('farmAdviceNormalConditions');
   }
 }

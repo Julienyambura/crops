@@ -30,13 +30,6 @@ class ForumPost {
     this.comments = 0,
   });
 
-  String get timeAgo {
-    final diff = DateTime.now().difference(timestamp);
-    if (diff.inDays > 0) return '${diff.inDays}d ago';
-    if (diff.inHours > 0) return '${diff.inHours}h ago';
-    if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
-    return 'Just now';
-  }
 
   factory ForumPost.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
@@ -65,17 +58,17 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
   late TabController _tabController;
   final CollectionReference _postsRef = FirebaseFirestore.instance.collection('posts');
 
-  final List<Map<String, dynamic>> _agriculturalTips = [
-    {'title': 'Soil Health', 'desc': 'Test soil pH every 2 years.', 'icon': Icons.grass, 'color': Colors.green},
-    {'title': 'Watering', 'desc': 'Drip irrigation saves 40% water.', 'icon': Icons.water_drop, 'color': Colors.blue},
-    {'title': 'Pest Control', 'desc': 'Use marigolds to repel nematodes.', 'icon': Icons.bug_report, 'color': Colors.orange},
-    {'title': 'Rotation', 'desc': 'Rotate Maize with Beans.', 'icon': Icons.autorenew, 'color': Colors.purple},
+  final List<Map<String, dynamic>> _agriculturalTipKeys = [
+    {'title': 'tipSoilHealth', 'desc': 'tipSoilHealthDesc', 'icon': Icons.grass, 'color': Colors.green},
+    {'title': 'tipWatering', 'desc': 'tipWateringDesc', 'icon': Icons.water_drop, 'color': Colors.blue},
+    {'title': 'tipPestControl', 'desc': 'tipPestControlDesc', 'icon': Icons.bug_report, 'color': Colors.orange},
+    {'title': 'tipRotation', 'desc': 'tipRotationDesc', 'icon': Icons.autorenew, 'color': Colors.purple},
   ];
 
-  final List<Map<String, dynamic>> _usefulLinks = [
-    {'title': 'Ministry of Agriculture', 'url': 'https://kilimo.go.ke', 'icon': Icons.account_balance, 'color': Colors.blue},
-    {'title': 'KALRO Research', 'url': 'https://kalro.org', 'icon': Icons.science, 'color': Colors.green},
-    {'title': 'Market Prices', 'url': 'https://sokopepe.co.ke', 'icon': Icons.trending_up, 'color': Colors.orange},
+  final List<Map<String, dynamic>> _usefulLinkKeys = [
+    {'title': 'linkMinistryAg', 'url': 'https://kilimo.go.ke', 'icon': Icons.account_balance, 'color': Colors.blue},
+    {'title': 'linkKalro', 'url': 'https://kalro.org', 'icon': Icons.science, 'color': Colors.green},
+    {'title': 'linkMarketPrices', 'url': 'https://sokopepe.co.ke', 'icon': Icons.trending_up, 'color': Colors.orange},
   ];
 
   @override
@@ -97,7 +90,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
     if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not launch $urlString')),
+          SnackBar(content: Text(context.read<AppProvider>().translateWithParams('couldNotLaunch', {'url': urlString}))),
         );
       }
     }
@@ -150,49 +143,58 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
   }
 
   void _showCreatePostDialog() {
+    final appProvider = context.read<AppProvider>();
+    final t = appProvider.translate;
     String selectedCategory = 'Question';
     final TextEditingController contentController = TextEditingController();
+    final categories = ['Question', 'Success Story', 'Market'];
+    final categoryKeys = ['catQuestion', 'catSuccessStory', 'catMarket'];
 
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
-            title: const Text('Create Post'),
+            title: Text(t('createPost')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
                   value: selectedCategory,
-                  items: ['Question', 'Success Story', 'Market']
-                      .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                      .toList(),
+                  items: List.generate(categories.length, (i) => DropdownMenuItem(
+                    value: categories[i],
+                    child: Text(t(categoryKeys[i])),
+                  )),
                   onChanged: (val) => setState(() => selectedCategory = val!),
-                  decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: t('category'), border: const OutlineInputBorder()),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: contentController,
                   maxLines: 4,
-                  decoration: const InputDecoration(labelText: 'What\'s on your mind?', border: OutlineInputBorder(), alignLabelWithHint: true),
+                  decoration: InputDecoration(
+                    labelText: t('whatsOnMind'),
+                    border: const OutlineInputBorder(),
+                    alignLabelWithHint: true,
+                  ),
                 ),
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
               ElevatedButton(
                 onPressed: () {
                   if (contentController.text.trim().isNotEmpty) {
                     _addNewPost(contentController.text.trim(), selectedCategory);
                     Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Post published!')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('postPublished'))));
                   }
                 },
-                child: const Text('Post'),
+                child: Text(t('postBtn')),
               ),
             ],
           );
-        }
+        },
       ),
     );
   }
@@ -200,18 +202,19 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = context.watch<AppProvider>().translate;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Farmer Community'),
+        title: Text(t('farmerCommunity')),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: theme.primaryColor,
           labelColor: theme.primaryColor,
           unselectedLabelColor: Colors.grey,
-          tabs: const [
-            Tab(text: 'Discussion Forum', icon: Icon(Icons.forum_outlined)),
-            Tab(text: 'Resources & Tips', icon: Icon(Icons.library_books_outlined)),
+          tabs: [
+            Tab(text: t('discussionForum'), icon: const Icon(Icons.forum_outlined)),
+            Tab(text: t('resourcesTips'), icon: const Icon(Icons.library_books_outlined)),
           ],
         ),
       ),
@@ -224,19 +227,21 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showCreatePostDialog,
-        label: const Text('Ask Question'),
+        label: Text(t('askQuestion')),
         icon: const Icon(Icons.edit),
       ),
     );
   }
 
   Widget _buildForumTab(ThemeData theme) {
-    final currentUserId = context.watch<AppProvider>().currentUser?.id;
+    final appProvider = context.watch<AppProvider>();
+    final currentUserId = appProvider.currentUser?.id;
+    final t = appProvider.translate;
 
     return StreamBuilder<QuerySnapshot>(
       stream: _postsRef.orderBy('timestamp', descending: true).snapshots(),
       builder: (context, snapshot) {
-        if (snapshot.hasError) return const Center(child: Text("Something went wrong"));
+        if (snapshot.hasError) return Center(child: Text(t('somethingWentWrong')));
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
 
         final data = snapshot.data;
@@ -247,7 +252,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
               children: [
                 Icon(Icons.forum_outlined, size: 64, color: Colors.grey[300]),
                 const SizedBox(height: 16),
-                Text("No posts yet. Be the first!", style: TextStyle(color: Colors.grey[600])),
+                Text(t('noPostsYet'), style: TextStyle(color: Colors.grey[600])),
               ],
             ),
           );
@@ -281,12 +286,12 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(post.userName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                              Text(post.timeAgo, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                              Text(appProvider.timeAgo(post.timestamp), style: TextStyle(color: Colors.grey[600], fontSize: 12)),
                             ],
                           ),
                         ),
                         Chip(
-                          label: Text(post.category),
+                          label: Text(appProvider.translateCategory(post.category)),
                           labelStyle: const TextStyle(fontSize: 10, color: Colors.white),
                           backgroundColor: _getCategoryColor(post.category),
                           padding: EdgeInsets.zero,
@@ -303,26 +308,26 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                       children: [
                         _buildActionButton(
                           icon: isLikedByMe ? Icons.thumb_up : Icons.thumb_up_outlined,
-                          label: '${post.likesCount} Likes',
+                          label: '${post.likesCount} ${t('likes')}',
                           color: isLikedByMe ? theme.primaryColor : Colors.grey,
                           onTap: () => _toggleLike(post),
                         ),
                         _buildActionButton(
                           icon: Icons.comment_outlined,
-                          label: '${post.comments} Comments',
+                          label: '${post.comments} ${t('commentsLabel')}',
                           color: Colors.grey,
                           onTap: () {
-                             Navigator.push(
-                               context,
-                               MaterialPageRoute(
-                                 builder: (context) => CommentsScreen(postId: post.id),
-                               ),
-                             );
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => CommentsScreen(postId: post.id),
+                              ),
+                            );
                           },
                         ),
                         _buildActionButton(
                           icon: Icons.share_outlined,
-                          label: 'Share',
+                          label: t('share'),
                           color: Colors.grey,
                           onTap: () {},
                         ),
@@ -364,12 +369,14 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
   }
 
   Widget _buildResourcesTab(ThemeData theme) {
+    final t = context.watch<AppProvider>().translate;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Agricultural Tips", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          Text(t('agriculturalTips'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
           GridView.builder(
             shrinkWrap: true,
@@ -377,9 +384,9 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.1,
             ),
-            itemCount: _agriculturalTips.length,
+            itemCount: _agriculturalTipKeys.length,
             itemBuilder: (context, index) {
-              final tip = _agriculturalTips[index];
+              final tip = _agriculturalTipKeys[index];
               return Card(
                 elevation: 2,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -390,9 +397,9 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                     children: [
                       Icon(tip['icon'], color: tip['color'], size: 32),
                       const Spacer(),
-                      Text(tip['title'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text(t(tip['title']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                       const SizedBox(height: 4),
-                      Text(tip['desc'], style: TextStyle(fontSize: 12, color: Colors.grey[600]), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Text(t(tip['desc']), style: TextStyle(fontSize: 12, color: Colors.grey[600]), maxLines: 2, overflow: TextOverflow.ellipsis),
                     ],
                   ),
                 ),
@@ -400,18 +407,17 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
             },
           ),
           const SizedBox(height: 32),
-          const Text("External Resources", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          Text(t('externalResources'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
-          ..._usefulLinks.map((link) => ListTile(
+          ..._usefulLinkKeys.map((link) => ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(color: (link['color'] as Color).withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
               child: Icon(link['icon'], color: link['color']),
             ),
-            title: Text(link['title'], style: const TextStyle(fontWeight: FontWeight.w600)),
+            title: Text(t(link['title']), style: const TextStyle(fontWeight: FontWeight.w600)),
             trailing: const Icon(Icons.open_in_new, size: 18, color: Colors.grey),
-            // --- UPDATED ONTAP TO OPEN LINK ---
             onTap: () => _openLink(link['url']),
           )),
         ],

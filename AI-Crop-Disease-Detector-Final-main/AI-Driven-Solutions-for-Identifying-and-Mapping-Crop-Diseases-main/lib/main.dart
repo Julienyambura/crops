@@ -105,7 +105,7 @@ class CropDiseaseApp extends StatelessWidget {
     return Consumer<AppProvider>(
       builder: (context, appProvider, child) {
         return MaterialApp.router(
-          title: 'Crop Disease Detector',
+          title: appProvider.translate('appTitle'),
           debugShowCheckedModeBanner: false,
 
           // Define Light Theme

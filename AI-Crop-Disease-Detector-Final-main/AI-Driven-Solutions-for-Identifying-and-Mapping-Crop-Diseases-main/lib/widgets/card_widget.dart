@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/app_provider.dart';
 
 class CustomCard extends StatelessWidget {
   final Widget child;
@@ -163,7 +165,8 @@ class DiseaseReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+    final appProvider = context.watch<AppProvider>();
+
     return CustomCard(
       onTap: onTap,
       margin: const EdgeInsets.only(bottom: 12),
@@ -221,7 +224,7 @@ class DiseaseReportCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        severity,
+                        appProvider.translateSeverity(severity),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: _getSeverityColor(severity),
                           fontWeight: FontWeight.w500,
@@ -237,7 +240,7 @@ class DiseaseReportCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                _formatDate(date),
+                _formatDate(date, appProvider),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface.withOpacity(0.6),
                 ),
@@ -284,16 +287,16 @@ class DiseaseReportCard extends StatelessWidget {
     }
   }
 
-  String _formatDate(DateTime date) {
+  String _formatDate(DateTime date, AppProvider appProvider) {
     final now = DateTime.now();
     final difference = now.difference(date);
 
     if (difference.inDays == 0) {
-      return 'Today';
+      return appProvider.translate('today');
     } else if (difference.inDays == 1) {
-      return 'Yesterday';
+      return appProvider.translate('yesterday');
     } else if (difference.inDays < 7) {
-      return '${difference.inDays}d ago';
+      return appProvider.timeAgo(date);
     } else {
       return '${date.day}/${date.month}/${date.year}';
     }

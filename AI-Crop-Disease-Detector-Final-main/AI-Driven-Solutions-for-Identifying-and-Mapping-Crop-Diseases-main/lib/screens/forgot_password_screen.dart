@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import '../providers/app_provider.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -24,28 +26,29 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
+    final appProvider = context.read<AppProvider>();
+    final t = appProvider.translate;
 
     try {
-      // --- REAL FIREBASE RESET ---
       await FirebaseAuth.instance.sendPasswordResetEmail(
         email: _emailController.text.trim(),
       );
 
       if (mounted) {
-        // Show success dialog
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Email Sent'),
+            title: Text(t('emailSent')),
             content: Text(
-                'We have sent a password reset link to ${_emailController.text}.\n\nCheck your inbox (and spam folder).'),
+              appProvider.translateWithParams('resetEmailSent', {'email': _emailController.text}),
+            ),
             actions: [
               TextButton(
                 onPressed: () {
-                  Navigator.pop(context); // Close dialog
-                  context.go('/login'); // Go back to login
+                  Navigator.pop(context);
+                  context.go('/login');
                 },
-                child: const Text('OK'),
+                child: Text(t('ok')),
               ),
             ],
           ),
@@ -55,7 +58,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.message ?? 'Error sending reset email'),
+            content: Text(e.message ?? t('errorSendingReset')),
             backgroundColor: Colors.red,
           ),
         );
@@ -63,8 +66,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
+          SnackBar(
+            content: Text(t('somethingWentWrong')),
             backgroundColor: Colors.red,
           ),
         );
@@ -79,10 +82,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appProvider = context.watch<AppProvider>();
+    final t = appProvider.translate;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Reset Password"),
+        title: Text(t('resetPassword')),
         centerTitle: true,
       ),
       body: Padding(
@@ -95,47 +100,36 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               const SizedBox(height: 40),
               const Icon(Icons.lock_reset, size: 80, color: Colors.orange),
               const SizedBox(height: 24),
-              const Text(
-                "Forgot your password?",
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              Text(
+                t('forgotPasswordTitle'),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
-              const Text(
-                "Enter your email address and we will send you a link to reset your password.",
-                style: TextStyle(color: Colors.grey),
+              Text(
+                t('forgotPasswordSubtitle'),
+                style: const TextStyle(color: Colors.grey),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 40),
-
-              // Email Field
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
-                  labelText: "Email Address",
-                  hintText: "Enter your registered email",
+                  labelText: t('emailAddress'),
+                  hintText: t('enterRegisteredEmail'),
                   prefixIcon: const Icon(Icons.email_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   filled: true,
                   fillColor: Colors.white,
                 ),
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your email';
-                  }
-                  if (!value.contains('@')) {
-                    return 'Please enter a valid email';
-                  }
+                  if (value == null || value.isEmpty) return t('pleaseEnterYourEmail');
+                  if (!value.contains('@')) return t('enterValidEmail');
                   return null;
                 },
               ),
-
               const SizedBox(height: 32),
-
-              // Send Button
               SizedBox(
                 height: 50,
                 child: ElevatedButton.icon(
@@ -143,25 +137,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.primaryColor,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  icon: _isLoading
-                      ? const SizedBox.shrink()
-                      : const Icon(Icons.send),
+                  icon: _isLoading ? const SizedBox.shrink() : const Icon(Icons.send),
                   label: _isLoading
                       ? const SizedBox(
                           width: 24,
                           height: 24,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
-                      : const Text(
-                          "Send Reset Link",
-                          style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
+                      : Text(t('sendResetLink'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

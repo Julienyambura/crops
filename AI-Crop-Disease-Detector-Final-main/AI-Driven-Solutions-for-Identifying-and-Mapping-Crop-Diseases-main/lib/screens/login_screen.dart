@@ -25,25 +25,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
-      // Hide keyboard
       FocusScope.of(context).unfocus();
-      
       final appProvider = context.read<AppProvider>();
-      
-      // Call the provider to login via Firebase
+
       final success = await appProvider.login(
         _emailController.text.trim(),
         _passwordController.text,
       );
 
       if (success && mounted) {
-        // Success: Navigate to Home
         context.go('/home');
       } else if (mounted) {
-        // Error: Show snackbar
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Login failed. Check email or password.'),
+          SnackBar(
+            content: Text(appProvider.translate('loginFailed')),
             backgroundColor: Colors.red,
           ),
         );
@@ -54,16 +49,15 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isLoading = context.watch<AppProvider>().isLoading;
+    final appProvider = context.watch<AppProvider>();
+    final t = appProvider.translate;
+    final isLoading = appProvider.isLoading;
 
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              Color(0xFFE8F5E8), // Light Green
-              Color(0xFFFFFFFF), // White
-            ],
+            colors: [Color(0xFFE8F5E8), Color(0xFFFFFFFF)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -77,11 +71,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // --- LOGO SECTION ---
                     const Icon(Icons.eco, size: 80, color: Colors.green),
                     const SizedBox(height: 16),
                     Text(
-                      "Welcome Back",
+                      t('welcomeBack'),
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: theme.primaryColor,
@@ -90,37 +83,33 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      "Login to manage your crops",
+                      t('loginSubtitle'),
                       style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 40),
-
-                    // --- EMAIL FIELD ---
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        labelText: "Email Address",
+                        labelText: t('emailAddress'),
                         prefixIcon: const Icon(Icons.email_outlined),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         filled: true,
                         fillColor: Colors.white,
                       ),
                       validator: (value) {
-                        if (value == null || value.isEmpty) return "Please enter email";
-                        if (!value.contains('@')) return "Enter a valid email";
+                        if (value == null || value.isEmpty) return t('pleaseEnterEmail');
+                        if (!value.contains('@')) return t('enterValidEmail');
                         return null;
                       },
                     ),
                     const SizedBox(height: 20),
-
-                    // --- PASSWORD FIELD ---
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _isObscured,
                       decoration: InputDecoration(
-                        labelText: "Password",
+                        labelText: t('password'),
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
                           icon: Icon(_isObscured ? Icons.visibility_off : Icons.visibility),
@@ -131,33 +120,26 @@ class _LoginScreenState extends State<LoginScreen> {
                         fillColor: Colors.white,
                       ),
                       validator: (value) {
-                        if (value == null || value.isEmpty) return "Please enter password";
+                        if (value == null || value.isEmpty) return t('pleaseEnterPassword');
                         return null;
                       },
                     ),
-                    
-                    // --- FORGOT PASSWORD LINK ---
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        // We use push so they can come back to login if they remember it
                         onPressed: () {
-                           // Only try to push if you created the screen, else show snackbar
-                           try {
-                             context.push('/forgot-password');
-                           } catch (e) {
-                             ScaffoldMessenger.of(context).showSnackBar(
-                               const SnackBar(content: Text("Feature coming soon!"))
-                             );
-                           }
-                        }, 
-                        child: const Text("Forgot Password?"),
+                          try {
+                            context.push('/forgot-password');
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(t('featureComingSoon'))),
+                            );
+                          }
+                        },
+                        child: Text(t('forgotPassword')),
                       ),
                     ),
-                    
                     const SizedBox(height: 24),
-
-                    // --- LOGIN BUTTON ---
                     SizedBox(
                       height: 50,
                       child: ElevatedButton(
@@ -170,24 +152,21 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         child: isLoading
                             ? const SizedBox(
-                                width: 24, 
-                                height: 24, 
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                               )
-                            : const Text("Login", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            : Text(t('login'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                       ),
                     ),
-
                     const SizedBox(height: 24),
-
-                    // --- REGISTER LINK ---
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text("Don't have an account?"),
+                        Text(t('noAccount')),
                         TextButton(
                           onPressed: () => context.go('/register'),
-                          child: const Text("Register", style: TextStyle(fontWeight: FontWeight.bold)),
+                          child: Text(t('register'), style: const TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ],
                     ),

@@ -23,7 +23,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  final List<String> _filterOptions = ['All', 'High', 'Moderate', 'Low'];
+  final List<String> _filterKeys = ['filterAll', 'filterHigh', 'filterModerate', 'filterLow'];
+  final List<String> _filterValues = ['All', 'High', 'Moderate', 'Low'];
 
   @override
   void dispose() {
@@ -58,10 +59,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Future<void> _handleDownloadReports() async {
     final appProvider = context.read<AppProvider>();
     final reports = appProvider.diseaseReports;
+    final t = appProvider.translate;
 
     if (reports.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No reports to download.')),
+        SnackBar(content: Text(t('noReportsToDownload'))),
       );
       return;
     }
@@ -157,6 +159,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   void _showReportDetails(DiseaseReport report) {
+    final appProvider = context.read<AppProvider>();
+    final t = appProvider.translate;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -207,7 +211,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            report.severity,
+                            appProvider.translateSeverity(report.severity),
                             style: TextStyle(
                               color: _getSeverityColor(report.severity),
                               fontWeight: FontWeight.w600,
@@ -237,9 +241,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
                               children: [
-                                Expanded(child: _buildStatItem(context, 'Confidence', report.formattedConfidence, Icons.analytics, Theme.of(context).primaryColor)),
-                                Expanded(child: _buildStatItem(context, 'Severity', report.severity, Icons.warning_amber_rounded, Colors.orange)),
-                                Expanded(child: _buildStatItem(context, 'Date', '${report.detectedAt.day}/${report.detectedAt.month}/${report.detectedAt.year}', Icons.calendar_today, Colors.blue)),
+                                Expanded(child: _buildStatItem(context, t('confidence'), report.formattedConfidence, Icons.analytics, Theme.of(context).primaryColor)),
+                                Expanded(child: _buildStatItem(context, t('severity'), appProvider.translateSeverity(report.severity), Icons.warning_amber_rounded, Colors.orange)),
+                                Expanded(child: _buildStatItem(context, t('date'), '${report.detectedAt.day}/${report.detectedAt.month}/${report.detectedAt.year}', Icons.calendar_today, Colors.blue)),
                               ],
                             ),
                           ),
@@ -247,7 +251,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           const SizedBox(height: 24),
                           
                           // Treatment
-                          Text('Recommended Treatment', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                          Text(t('recommendedTreatment'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                           const SizedBox(height: 16),
                           
                           Container(
@@ -264,7 +268,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             children: [
                               Expanded(
                                 child: CustomButton(
-                                  text: 'Share Report',
+                                  text: t('shareReport'),
                                   onPressed: () => _handleDownloadSingleReport(report),
                                   isOutlined: true,
                                   icon: Icons.share,
@@ -273,11 +277,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               const SizedBox(width: 16),
                               Expanded(
                                 child: CustomButton(
-                                  text: 'Delete',
+                                  text: t('delete'),
                                   onPressed: () {
                                     context.read<AppProvider>().deleteDiseaseReport(report.id);
                                     Navigator.pop(context);
-                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report deleted'), backgroundColor: Colors.red));
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('reportDeleted')), backgroundColor: Colors.red));
                                   },
                                   backgroundColor: Colors.red,
                                   icon: Icons.delete,
@@ -318,21 +322,23 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appProvider = context.watch<AppProvider>();
+    final t = appProvider.translate;
     final filteredReports = _getFilteredReports();
-    
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Disease Reports'),
+        title: Text(t('diseaseReports')),
         actions: [
           IconButton(
             onPressed: _handleDownloadReports,
             icon: const Icon(Icons.download_rounded),
-            tooltip: "Download PDF",
+            tooltip: t('downloadPdf'),
           ),
           IconButton(
             onPressed: () => context.push('/upload'),
             icon: const Icon(Icons.add),
-            tooltip: "New Diagnosis",
+            tooltip: t('newDiagnosis'),
           ),
         ],
       ),
@@ -346,7 +352,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Search diseases or crops...',
+                    hintText: t('searchDiseases'),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -376,16 +382,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
-                    children: _filterOptions.map((filter) {
-                      final isSelected = _selectedFilter == filter;
+                    children: List.generate(_filterKeys.length, (index) {
+                      final filterValue = _filterValues[index];
+                      final isSelected = _selectedFilter == filterValue;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: FilterChip(
-                          label: Text(filter),
+                          label: Text(t(_filterKeys[index])),
                           selected: isSelected,
                           onSelected: (selected) {
                             setState(() {
-                              _selectedFilter = filter;
+                              _selectedFilter = filterValue;
                             });
                           },
                           backgroundColor: Colors.grey.shade100,
@@ -397,7 +404,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           ),
                         ),
                       );
-                    }).toList(),
+                    }),
                   ),
                 ),
               ],
@@ -407,7 +414,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           // Reports List
           Expanded(
             child: filteredReports.isEmpty
-                ? _buildEmptyState(theme)
+                ? _buildEmptyState(theme, t)
                 : RefreshIndicator(
                     onRefresh: () async {
                       await Future.delayed(const Duration(seconds: 1));
@@ -434,7 +441,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme) {
+  Widget _buildEmptyState(ThemeData theme, String Function(String) t) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -444,9 +451,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             Icon(Icons.assignment_outlined, size: 80, color: Colors.grey.shade400),
             const SizedBox(height: 24),
             Text(
-              _searchQuery.isNotEmpty || _selectedFilter != 'All'
-                  ? 'No reports found'
-                  : 'No reports yet',
+              _searchQuery.isNotEmpty || _selectedFilter != 'All' ? t('noReportsFound') : t('noReportsYet'),
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: Colors.grey.shade600,
                 fontWeight: FontWeight.w600,
@@ -454,24 +459,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              _searchQuery.isNotEmpty || _selectedFilter != 'All'
-                  ? 'Try adjusting your search or filter criteria'
-                  : 'Start by uploading an image to detect crop diseases',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: Colors.grey.shade500,
-              ),
+              _searchQuery.isNotEmpty || _selectedFilter != 'All' ? t('tryAdjustingSearch') : t('startByUploading'),
+              style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey.shade500),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
             if (_searchQuery.isEmpty && _selectedFilter == 'All')
               CustomButton(
-                text: 'Upload First Image',
+                text: t('uploadFirstImage'),
                 onPressed: () => context.go('/upload'),
                 icon: Icons.camera_alt,
               )
             else
               CustomButton(
-                text: 'Clear Filters',
+                text: t('clearFilters'),
                 onPressed: () {
                   _searchController.clear();
                   setState(() {

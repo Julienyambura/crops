@@ -91,6 +91,7 @@ class _HomeTab extends StatelessWidget {
 
   // --- 1. DETAILS MODAL LOGIC (Copied from ReportsScreen) ---
   void _showReportDetails(BuildContext context, DiseaseReport report) {
+    final t = context.read<AppProvider>().translate;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -147,14 +148,14 @@ class _HomeTab extends StatelessWidget {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
                               children: [
-                                _buildStatItem(context, 'Confidence', report.formattedConfidence, Icons.analytics, Theme.of(context).primaryColor),
-                                _buildStatItem(context, 'Severity', report.severity, Icons.warning_amber_rounded, Colors.orange),
-                                _buildStatItem(context, 'Date', '${report.detectedAt.day}/${report.detectedAt.month}/${report.detectedAt.year}', Icons.calendar_today, Colors.blue),
+                                _buildStatItem(context, t('confidence'), report.formattedConfidence, Icons.analytics, Theme.of(context).primaryColor),
+                                _buildStatItem(context, t('severity'), context.read<AppProvider>().translateSeverity(report.severity), Icons.warning_amber_rounded, Colors.orange),
+                                _buildStatItem(context, t('date'), '${report.detectedAt.day}/${report.detectedAt.month}/${report.detectedAt.year}', Icons.calendar_today, Colors.blue),
                               ],
                             ),
                           ),
                           const SizedBox(height: 24),
-                          Text('Recommended Treatment', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                          Text(t('recommendedTreatment'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                           const SizedBox(height: 16),
                           Container(
                             width: double.infinity,
@@ -167,7 +168,7 @@ class _HomeTab extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: CustomButton(
-                                  text: 'Share Report',
+                                  text: t('shareReport'),
                                   onPressed: () => _handleDownloadSingleReport(report),
                                   isOutlined: true,
                                   icon: Icons.share,
@@ -176,11 +177,11 @@ class _HomeTab extends StatelessWidget {
                               const SizedBox(width: 16),
                               Expanded(
                                 child: CustomButton(
-                                  text: 'Delete',
+                                  text: t('delete'),
                                   onPressed: () {
                                     context.read<AppProvider>().deleteDiseaseReport(report.id);
                                     Navigator.pop(context);
-                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report deleted'), backgroundColor: Colors.red));
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('reportDeleted')), backgroundColor: Colors.red));
                                   },
                                   backgroundColor: Colors.red,
                                   icon: Icons.delete,
@@ -247,6 +248,8 @@ class _HomeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dateStr = DateFormat('EEEE, d MMMM').format(DateTime.now());
+    final appProvider = context.watch<AppProvider>();
+    final t = appProvider.translate;
 
     return Scaffold(
       appBar: AppBar(
@@ -256,7 +259,7 @@ class _HomeTab extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${appProvider.translate('hello')}, $userName 👋', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                Text('${t('hello')}, $userName 👋', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
                 Text(dateStr, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF616161))),
               ],
             );
@@ -268,7 +271,7 @@ class _HomeTab extends StatelessWidget {
             margin: const EdgeInsets.only(right: 8),
             child: IconButton(
               onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No new notifications')));
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('noNewNotifications'))));
               },
               icon: Container(
                 padding: const EdgeInsets.all(8),
@@ -286,7 +289,7 @@ class _HomeTab extends StatelessWidget {
             const RealWeatherWidget(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-              child: Text('Overview', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 20, letterSpacing: -0.5)),
+              child: Text(t('overview'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 20, letterSpacing: -0.5)),
             ),
             const SizedBox(height: 16),
             Padding(
@@ -300,11 +303,11 @@ class _HomeTab extends StatelessWidget {
 
                   return Row(
                     children: [
-                      Expanded(child: _buildStatCard(theme, 'Total Scans', '$total', Icons.qr_code_scanner, Colors.blue)),
+                      Expanded(child: _buildStatCard(theme, t('totalScans'), '$total', Icons.qr_code_scanner, Colors.blue)),
                       const SizedBox(width: 12),
-                      Expanded(child: _buildStatCard(theme, 'Healthy', '$healthy', Icons.check_circle_outline, Colors.green)),
+                      Expanded(child: _buildStatCard(theme, t('healthy'), '$healthy', Icons.check_circle_outline, Colors.green)),
                       const SizedBox(width: 12),
-                      Expanded(child: _buildStatCard(theme, 'Critical', '$critical', Icons.warning_amber_rounded, Colors.red)),
+                      Expanded(child: _buildStatCard(theme, t('critical'), '$critical', Icons.warning_amber_rounded, Colors.red)),
                     ],
                   );
                 },
@@ -316,8 +319,8 @@ class _HomeTab extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Recent Reports', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-                  TextButton(onPressed: () => context.go('/reports'), child: Text('View All', style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.w600))),
+                  Text(t('recentReports'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                  TextButton(onPressed: () => context.go('/reports'), child: Text(t('viewAll'), style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.w600))),
                 ],
               ),
             ),
@@ -334,9 +337,9 @@ class _HomeTab extends StatelessWidget {
                       children: [
                         Icon(Icons.assignment_outlined, size: 48, color: Colors.grey.shade400),
                         const SizedBox(height: 16),
-                        Text('No reports yet', style: theme.textTheme.titleMedium?.copyWith(color: Colors.grey.shade600)),
+                        Text(t('noReportsYet'), style: theme.textTheme.titleMedium?.copyWith(color: Colors.grey.shade600)),
                         const SizedBox(height: 8),
-                        Text('Tap the Diagnose button below to start.', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey.shade500), textAlign: TextAlign.center),
+                        Text(t('tapDiagnoseToStart'), style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey.shade500), textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                       ],
                     ),
@@ -365,7 +368,7 @@ class _HomeTab extends StatelessWidget {
             const SizedBox(height: 24),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text('Daily Tips', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+              child: Text(t('dailyTips'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 16),
             CustomCard(
@@ -385,8 +388,8 @@ class _HomeTab extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Regular Monitoring', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                            Text('Check crops daily for early signs.', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.7))),
+                            Text(t('regularMonitoring'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                            Text(t('checkCropsDaily'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.7))),
                           ],
                         ),
                       ),
@@ -396,7 +399,7 @@ class _HomeTab extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: theme.primaryColor.withOpacity(0.05), borderRadius: BorderRadius.circular(8)),
-                    child: Text('💡 Tip: Early detection can save up to 70% of your crop yield.', style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+                    child: Text(t('earlyDetectionTip'), style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
                   ),
                 ],
               ),

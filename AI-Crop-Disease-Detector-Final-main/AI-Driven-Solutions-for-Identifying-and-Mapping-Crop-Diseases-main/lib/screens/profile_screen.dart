@@ -58,8 +58,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final currentUser = provider.currentUser;
 
     if (currentUser != null) {
-      // Create updated user object
-      // Note: We don't touch the password or image here
       final updatedUser = User(
         id: currentUser.id,
         name: _nameController.text.trim(),
@@ -67,7 +65,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         role: currentUser.role,
       );
 
-      // Update in Firebase via Provider
       provider.updateUser(updatedUser);
 
       setState(() {
@@ -75,8 +72,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated successfully!'),
+        SnackBar(
+          content: Text(provider.translate('profileUpdated')),
           backgroundColor: Colors.green,
         ),
       );
@@ -84,22 +81,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _handleLogout() {
+    final t = context.read<AppProvider>().translate;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Log Out'),
-        content: const Text('Are you sure you want to log out?'),
+        title: Text(t('logOut')),
+        content: Text(t('logOutConfirm')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(t('cancel')),
           ),
           TextButton(
             onPressed: () {
               context.read<AppProvider>().logout();
               context.go('/login'); 
             },
-            child: const Text('Log Out', style: TextStyle(color: Colors.red)),
+            child: Text(t('logOut'), style: const TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -109,15 +107,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // --- DIALOGS ---
 
   void _showChangePasswordDialog() {
+    final t = context.read<AppProvider>().translate;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Change Password'),
-        content: const Text('For security reasons, please Log Out and use the "Forgot Password" link on the login screen to reset your password via email.'),
+        title: Text(t('changePassword')),
+        content: Text(t('changePasswordMessage')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: Text(t('ok')),
           ),
         ],
       ),
@@ -128,21 +127,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Select Language'),
+        title: Text(provider.translate('selectLanguage')),
         children: [
           SimpleDialogOption(
             onPressed: () {
               provider.changeLanguage('en');
               Navigator.pop(context);
             },
-            child: const Padding(padding: EdgeInsets.all(8.0), child: Text('🇺🇸 English')),
+            child: Padding(padding: const EdgeInsets.all(8.0), child: Text('🇺🇸 ${provider.translate('english')}')),
           ),
           SimpleDialogOption(
             onPressed: () {
               provider.changeLanguage('sw');
               Navigator.pop(context);
             },
-            child: const Padding(padding: EdgeInsets.all(8.0), child: Text('🇹🇿 Kiswahili')),
+            child: Padding(padding: const EdgeInsets.all(8.0), child: Text('🇹🇿 ${provider.translate('kiswahili')}')),
           ),
         ],
       ),
@@ -150,12 +149,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showHelpDialog(String title, String content) {
+    final t = context.read<AppProvider>().translate;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
         content: SingleChildScrollView(child: Text(content)),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(t('close')))],
       ),
     );
   }
@@ -165,6 +165,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final appProvider = context.watch<AppProvider>();
     final user = appProvider.currentUser;
     final theme = Theme.of(context);
+    final t = appProvider.translate;
 
     // Logic for Initials (e.g. John Doe -> JD)
     String initials = "ME";
@@ -174,13 +175,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile & Settings'),
+        title: Text(t('profileSettings')),
         actions: [
           if (!_isEditing)
             IconButton(
               onPressed: _toggleEdit,
               icon: const Icon(Icons.edit),
-              tooltip: "Edit Profile",
+              tooltip: t('editProfile'),
             ),
         ],
       ),
@@ -219,21 +220,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             children: [
                               TextFormField(
                                 controller: _nameController,
-                                decoration: const InputDecoration(
-                                  labelText: "Full Name",
-                                  prefixIcon: Icon(Icons.person),
-                                  border: OutlineInputBorder(),
+                                decoration: InputDecoration(
+                                  labelText: t('fullName'),
+                                  prefixIcon: const Icon(Icons.person),
+                                  border: const OutlineInputBorder(),
                                   isDense: true,
                                 ),
                               ),
                               const SizedBox(height: 12),
                               TextFormField(
                                 controller: _emailController,
-                                enabled: false, // Email read-only
-                                decoration: const InputDecoration(
-                                  labelText: "Email (Read-only)",
-                                  prefixIcon: Icon(Icons.email),
-                                  border: OutlineInputBorder(),
+                                enabled: false,
+                                decoration: InputDecoration(
+                                  labelText: t('emailReadOnly'),
+                                  prefixIcon: const Icon(Icons.email),
+                                  border: const OutlineInputBorder(),
                                   isDense: true,
                                 ),
                               ),
@@ -243,17 +244,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                user?.name ?? "Guest",
+                                user?.name ?? t('guest'),
                                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                user?.email ?? "No Email",
+                                user?.email ?? t('noEmail'),
                                 style: TextStyle(color: Colors.grey[700], fontSize: 14),
                               ),
                               const SizedBox(height: 8),
                               Chip(
-                                label: Text(user?.roleDisplayName ?? "Farmer"),
+                                label: Text(appProvider.translateRoleName(user?.role ?? 'farmer')),
                                 backgroundColor: Colors.white,
                                 labelStyle: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 10),
                                 padding: EdgeInsets.zero,
@@ -269,9 +270,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      TextButton(onPressed: _toggleEdit, child: const Text("Cancel")),
+                      TextButton(onPressed: _toggleEdit, child: Text(t('cancel'))),
                       const SizedBox(width: 8),
-                      ElevatedButton(onPressed: _saveProfile, child: const Text("Save Changes")),
+                      ElevatedButton(onPressed: _saveProfile, child: Text(t('saveChanges'))),
                     ],
                   )
                 ]
@@ -282,7 +283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 24),
 
           // --- 2. SETTINGS ---
-          const Text("Settings", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(t('settings'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
           Card(
             elevation: 2,
@@ -291,15 +292,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.language),
-                  title: const Text("Language"),
-                  subtitle: Text(appProvider.selectedLanguage == 'en' ? 'English' : 'Kiswahili'),
+                  title: Text(t('language')),
+                  subtitle: Text(appProvider.selectedLanguage == 'en' ? t('english') : t('kiswahili')),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () => _showLanguageDialog(appProvider),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.dark_mode_outlined),
-                  title: const Text("Dark Mode"),
+                  title: Text(t('darkMode')),
                   trailing: Switch(
                     value: appProvider.isDarkMode,
                     onChanged: (val) => appProvider.toggleTheme(),
@@ -309,7 +310,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.lock_outline),
-                  title: const Text("Change Password"),
+                  title: Text(t('changePassword')),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: _showChangePasswordDialog,
                 ),
@@ -320,7 +321,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 24),
 
           // --- 3. HELP ---
-          const Text("Help & Support", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(t('helpSupport'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
           Card(
             elevation: 2,
@@ -329,14 +330,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.help_outline),
-                  title: const Text("How to use"),
-                  onTap: () => _showHelpDialog("How to use", "1. Go to Home.\n2. Tap Diagnose.\n3. Take photo.\n4. Get results."),
+                  title: Text(t('howToUse')),
+                  onTap: () => _showHelpDialog(t('howToUse'), t('howToUseContent')),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.question_answer_outlined),
-                  title: const Text("FAQs"),
-                  onTap: () => _showHelpDialog("FAQs", "Q: Offline mode?\nA: Coming soon.\n\nQ: Accuracy?\nA: 95%+ accuracy."),
+                  title: Text(t('faqs')),
+                  onTap: () => _showHelpDialog(t('faqs'), t('faqsContent')),
                 ),
               ],
             ),
@@ -350,7 +351,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: OutlinedButton.icon(
               onPressed: _handleLogout,
               icon: const Icon(Icons.logout),
-              label: const Text("Log Out"),
+              label: Text(t('logOut')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.red,
                 side: const BorderSide(color: Colors.red),
@@ -360,7 +361,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           
           const SizedBox(height: 20),
-          Center(child: Text("Version 1.0.0", style: TextStyle(color: Colors.grey[400], fontSize: 12))),
+          Center(child: Text(t('version'), style: TextStyle(color: Colors.grey[400], fontSize: 12))),
         ],
       ),
     );
